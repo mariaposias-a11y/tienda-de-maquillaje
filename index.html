@@ -1,0 +1,316 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1"/>
+  <title>💋 GlowUp Beauty Store</title>
+  <meta name="description" content="Tienda online de maquillaje GlowUp: bases, labiales, sombras y más."/>
+  <style>
+    :root {
+      --bg: #fff5f8;
+      --panel: #ffe3ed;
+      --card: #fff;
+      --text: #3b1f2b;
+      --muted: #7b5363;
+      --accent: #ff6699;
+      --ok: #e74c7a;
+      --warn: #c0392b;
+      --info: #6c5ce7;
+      --border: #ffd6e1;
+    }
+    *{box-sizing:border-box}
+    body{
+      font-family:"Poppins",sans-serif;
+      background:var(--bg);
+      color:var(--text);
+      margin:0;
+      padding:20px;
+    }
+    header{
+      background:var(--panel);
+      padding:16px;
+      border-radius:12px;
+      margin-bottom:20px;
+      text-align:center;
+    }
+    h1{color:var(--accent);margin-bottom:8px}
+    p{color:var(--muted);margin:4px 0}
+    .filtros select{
+      background:var(--card);
+      border:1px solid var(--border);
+      border-radius:8px;
+      padding:8px 10px;
+      color:var(--text);
+    }
+    #productos{
+      display:grid;
+      grid-template-columns:repeat(auto-fill,minmax(220px,1fr));
+      gap:16px;
+    }
+    .producto{
+      background:var(--card);
+      border:1px solid var(--border);
+      border-radius:12px;
+      padding:12px;
+      display:flex;
+      flex-direction:column;
+      text-align:center;
+    }
+    .producto img{
+      width:100%;
+      height:260px;
+      object-fit:cover;
+      border-radius:8px;
+    }
+    .button{
+      background:var(--ok);
+      border:none;
+      color:#fff;
+      padding:10px;
+      border-radius:8px;
+      cursor:pointer;
+    }
+    .button:hover{background:var(--accent)}
+    .carrito{
+      background:var(--panel);
+      padding:18px;
+      border-radius:12px;
+      margin-top:26px;
+    }
+    #lista-carrito li{
+      background:var(--card);
+      border:1px solid var(--border);
+      border-radius:10px;
+      padding:10px;
+      margin-bottom:8px;
+      display:flex;
+      justify-content:space-between;
+      align-items:center;
+    }
+    .qty button,.remove{
+      background:transparent;
+      border:1px solid var(--border);
+      border-radius:6px;
+      padding:4px 8px;
+      cursor:pointer;
+    }
+    .remove{
+      background:var(--warn);
+      color:white;
+      border:none;
+    }
+    .acciones{
+      display:flex;
+      gap:10px;
+      flex-wrap:wrap;
+    }
+    .vaciar,.finalizar{
+      border:none;
+      border-radius:8px;
+      color:white;
+      padding:10px 12px;
+      cursor:pointer;
+    }
+    .vaciar{background:var(--warn)}
+    .finalizar{background:var(--info)}
+    .hint{
+      background:#ffeef4;
+      border:1px dashed var(--border);
+      padding:10px;
+      border-radius:8px;
+      color:var(--muted);
+    }
+  </style>
+</head>
+<body>
+  <header role="banner">
+    <h1>💋 GlowUp Beauty Store</h1>
+    <p>Descubre tu mejor versión con nuestros productos de maquillaje</p>
+
+    <div class="filtros" role="region" aria-label="Filtros">
+      <label for="categoria">Filtrar por categoría:</label>
+      <select id="categoria" name="categoria" aria-label="Filtrar por categoría">
+        <option value="todos">Todos</option>
+        <option value="Base">Base</option>
+        <option value="Labial">Labial</option>
+        <option value="Sombras">Sombras</option>
+        <option value="Brochas">Brochas</option>
+      </select>
+    </div>
+  </header>
+
+  <main id="main" tabindex="-1">
+    <section id="productos" aria-live="polite" aria-busy="false"></section>
+
+    <section class="carrito" aria-label="Carrito de compras">
+      <h2>🛒 Carrito</h2>
+      <p><strong>Productos en carrito: <span id="cantidad-carrito">0</span></strong></p>
+      <ul id="lista-carrito"></ul>
+
+      <div class="totales">
+        <p>Subtotal: <strong id="subtotal-text">$0,00</strong></p>
+        <p>Impuestos: <strong id="impuestos-text">$0,00</strong></p>
+        <p class="total">Total: <strong id="total-text">$0,00</strong></p>
+      </div>
+
+      <div class="acciones">
+        <button id="btn-vaciar" class="vaciar" type="button">🧼 Vaciar</button>
+        <button id="btn-finalizar" class="finalizar" type="button">✅ Finalizar</button>
+      </div>
+
+      <div class="pago">
+        <h3>💳 Método de pago</h3>
+        <div id="paypal-button-container" style="margin-top:10px; display:none;"></div>
+        <p class="hint">⚠️ Usa PayPal sandbox y tu Client ID de pruebas.</p>
+      </div>
+    </section>
+
+    <div id="hints-vacios" class="hint" style="margin-top:16px;display:none"></div>
+  </main>
+
+  <script src="https://www.paypal.com/sdk/js?client-id=sb&currency=USD&components=buttons"></script>
+
+  <script>
+    const MONEDA = 'USD';
+    const LOCALE = 'es-US';
+    const TAX_RATE = 0.19;
+    const DESCUENTO = 0.00;
+
+    const productos = [
+      { id: 1, nombre: "Base Líquida Glow", precio: 23.99, categoria: "Base", img: "https://http2.mlstatic.com/D_Q_NP_987708-MLA74123336659_012024-O.webp" },
+      { id: 2, nombre: "Labial Mate Rose", precio: 12.5, categoria: "Labial", img: "https://http2.mlstatic.com/D_NQ_NP_976156-MLU75123107598_032024-O.webp" },
+      { id: 3, nombre: "Paleta de Sombras Pink", precio: 35.0, categoria: "Sombras", img: "https://http2.mlstatic.com/D_Q_NP_831553-MLA89102635294_082025-O.webp" },
+      { id: 4, nombre: "Brochas Deluxe Set", precio: 45.9, categoria: "Brochas", img: "https://http2.mlstatic.com/D_NQ_NP_892915-MLU78276672290_082024-O.webp" },
+      { id: 5, nombre: "Corrector Light Touch", precio: 19.5, categoria: "Base", img: "https://m.media-amazon.com/images/I/6118t1XV6gL.jpg" },
+      { id: 6, nombre: "Gloss Natural Shine", precio: 11.75, categoria: "Labial", img: "https://jessikaarangomakeup.com/wp-content/uploads/2024/01/82004_OpenA_V7_R.jpg" },
+    ];
+
+    let carrito = new Map();
+
+    const el = {
+      contProds: document.getElementById('productos'),
+      lista: document.getElementById('lista-carrito'),
+      subtotal: document.getElementById('subtotal-text'),
+      impuestos: document.getElementById('impuestos-text'),
+      total: document.getElementById('total-text'),
+      cantidad: document.getElementById('cantidad-carrito'),
+      select: document.getElementById('categoria'),
+      btnVaciar: document.getElementById('btn-vaciar'),
+      btnFinal: document.getElementById('btn-finalizar'),
+      paypal: document.getElementById('paypal-button-container'),
+    };
+
+    const money = new Intl.NumberFormat(LOCALE, { style: 'currency', currency: MONEDA });
+
+    function renderProductos(lista) {
+      el.contProds.innerHTML = '';
+      lista.forEach(p => {
+        const card = document.createElement('article');
+        card.className = 'producto';
+        card.innerHTML = `
+          <img src="${p.img}" alt="${p.nombre}">
+          <h3>${p.nombre}</h3>
+          <p>Precio: <strong>${money.format(p.precio)}</strong></p>
+          <button class="button" data-add="${p.id}">Agregar al carrito</button>
+        `;
+        el.contProds.appendChild(card);
+      });
+    }
+
+    function filtrar() {
+      const sel = el.select.value;
+      const data = sel === 'todos' ? productos : productos.filter(p => p.categoria === sel);
+      renderProductos(data);
+    }
+
+    function persist() { localStorage.setItem('carrito', JSON.stringify([...carrito])); }
+    function load() {
+      const data = localStorage.getItem('carrito');
+      if (data) carrito = new Map(JSON.parse(data));
+    }
+
+    function totales() {
+      const subtotal = [...carrito.values()].reduce((a, i) => a + i.precio * i.cantidad, 0);
+      const impuestos = +(subtotal * TAX_RATE).toFixed(2);
+      const total = subtotal + impuestos;
+      const cantidad = [...carrito.values()].reduce((a, i) => a + i.cantidad, 0);
+      return { subtotal, impuestos, total, cantidad };
+    }
+
+    function pintarCarrito() {
+      el.lista.innerHTML = '';
+      carrito.forEach(it => {
+        const li = document.createElement('li');
+        li.innerHTML = `
+          <span>${it.nombre} — ${money.format(it.precio)} x ${it.cantidad}</span>
+          <div class="qty">
+            <button data-dec="${it.id}">−</button>
+            <span>${it.cantidad}</span>
+            <button data-inc="${it.id}">+</button>
+            <button class="remove" data-del="${it.id}">❌</button>
+          </div>`;
+        el.lista.appendChild(li);
+      });
+
+      const { subtotal, impuestos, total, cantidad } = totales();
+      el.subtotal.textContent = money.format(subtotal);
+      el.impuestos.textContent = money.format(impuestos);
+      el.total.textContent = money.format(total);
+      el.cantidad.textContent = cantidad;
+      el.paypal.style.display = total > 0 ? 'block' : 'none';
+      renderPayPal(total);
+    }
+
+    function add(id) {
+      const p = productos.find(x => x.id === id);
+      if (!p) return;
+      const it = carrito.get(id);
+      if (it) it.cantidad++; else carrito.set(id, { ...p, cantidad: 1 });
+      persist(); pintarCarrito();
+    }
+    function dec(id) {
+      const it = carrito.get(id);
+      if (!it) return;
+      it.cantidad--;
+      if (it.cantidad <= 0) carrito.delete(id);
+      persist(); pintarCarrito();
+    }
+    function del(id) { carrito.delete(id); persist(); pintarCarrito(); }
+
+    let paypalRenderedTotal = null;
+    function renderPayPal(total) {
+      if (!window.paypal) return;
+      if (total <= 0) { el.paypal.innerHTML = ''; return; }
+      if (paypalRenderedTotal === total) return;
+
+      paypalRenderedTotal = total;
+      el.paypal.innerHTML = '';
+      paypal.Buttons({
+        createOrder: (data, actions) => actions.order.create({
+          purchase_units: [{ amount: { value: total.toFixed(2), currency_code: MONEDA } }]
+        }),
+        onApprove: (data, actions) => actions.order.capture().then(d => {
+          alert(`¡Gracias ${d?.payer?.name?.given_name || 'cliente'}! Pago aprobado.`);
+          carrito.clear(); persist(); pintarCarrito();
+        })
+      }).render('#paypal-button-container');
+    }
+
+    document.addEventListener('click', e => {
+      const addBtn = e.target.closest('[data-add]'); if (addBtn) add(+addBtn.dataset.add);
+      const incBtn = e.target.closest('[data-inc]'); if (incBtn) add(+incBtn.dataset.inc);
+      const decBtn = e.target.closest('[data-dec]'); if (decBtn) dec(+decBtn.dataset.dec);
+      const delBtn = e.target.closest('[data-del]'); if (delBtn) del(+delBtn.dataset.del);
+    });
+    el.select.addEventListener('change', filtrar);
+    el.btnVaciar.addEventListener('click', () => { carrito.clear(); persist(); pintarCarrito(); });
+    el.btnFinal.addEventListener('click', () => { alert('Pedido confirmado (simulado)'); carrito.clear(); persist(); pintarCarrito(); });
+
+    (function init() {
+      renderProductos(productos);
+      load();
+      pintarCarrito();
+    })();
+  </script>
+</body>
+</html>
